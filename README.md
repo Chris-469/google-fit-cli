@@ -1,179 +1,132 @@
-# Google Fit CLI 🏥
+# Google Fit CLI (CLI for Google Fit Data)
 
-Standalone Node.js CLI for fetching health data from Google Fit (sleep, activity, heart rate).
+A Node.js command-line interface to read and write Google Fit data locally. Features include:
+- get-activity: fetch steps and active minutes for a given window
+- summary: aggregate health metrics for a period
+- add-workout: create a new Google Fit workout session from natural-language input
+- Lightweight wrapper scripts to support subagents and OAuth flows
+
+This project is a starting point for integrating Google Fit with your personal tooling and OpenClaw workflows. It’s designed to be extended toward a Go-based gogcli integration later, if desired.
+
+## Why
+
+- Centralize health metrics in a simple CLI you can run locally or from automation.
+- Prototyping path toward broader fitness API tooling and curiosity-driven health coaching.
 
 ## Features
 
-- ✅ **Standalone CLI** - No daemon required, perfect for cron jobs
-- ✅ **OAuth 2.0** - Secure authentication with automatic token refresh
-- ✅ **Read-only scopes** - Minimal permissions (no write access)
-- ✅ **Secure storage** - Tokens stored with proper file permissions
-- ✅ **Mock data mode** - Test structure before hitting real API
-- ✅ **Formatted output** - Clean, colorized display of health metrics
-- ✅ **Cron-ready** - Exit codes, logging, error handling
+- OAuth2 flow for Google Fit access
+- get-activity --days N: retrieve steps and active minutes for the last N days
+- summary --days N: produce a compact health summary for the period
+- add-workout "<description>": create a Fit workout session from a natural-language description
+- Local token storage (tokens.json) with easy re-auth
+- Wrapper script for subagents to fetch data (get-fit-data.ps1)
 
-## Quick Start
+## Prerequisites
 
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+- Node.js (>= 14.x recommended)
+- npm or yarn
+- Google Cloud project with Fit API enabled
+- OAuth 2.0 client credentials (client_id, client_secret)
+- Access to Google Fit data you’ve authorized
 
-2. **Set up Google Cloud credentials:**
-   - Follow [SETUP.md](./SETUP.md) for detailed instructions
-   - Create OAuth 2.0 credentials in Google Cloud Console
-   - Copy `.env.example` to `.env` and add your credentials
+## Installation
 
-3. **Authenticate:**
-   ```bash
-   node cli.js auth
-   ```
+1) Clone or copy this project into your workspace.
 
-4. **Fetch health data:**
-   ```bash
-   node cli.js summary --days 7
-   ```
+2) Install dependencies
+
+- npm install
+- or yarn
+
+3) Prepare OAuth credentials
+
+- Create OAuth 2.0 Client ID in Google Cloud Console (Web application)
+- Add http://localhost:3000/oauth2callback as Redirect URI
+- Save the client_id and client_secret into a .env file or environment variables as needed
+
+4) Environment variables (example)
+
+- GOOG_CLIENT_ID=your-client-id.apps.googleusercontent.com
+- GOOG_CLIENT_SECRET=your-client-secret
+- REDIRECT_URI=http://localhost:3000/oauth2callback
+
+Note: The project stores tokens locally (e.g., ~/.google-fit/tokens.json). Do not commit secrets.
 
 ## Usage
 
-```bash
-# Authenticate with Google Fit
-node cli.js auth
+- Get activity for the last N days:
+  - node cli.js get-activity --days 7
 
-# Get health summary (all metrics)
-node cli.js summary --days 7
+- Get a health summary for the last N days:
+  - node cli.js summary --days 7
 
-# Get sleep data only
-node cli.js get-sleep --days 14
+- Add a workout from a natural-language description:
+  - node cli.js add-workout "90 min BJJ, intense"
 
-# Get activity data only (steps, calories)
-node cli.js get-activity --days 30
+- If you use the subagent wrapper:
+  - pwsh -NoProfile -ExecutionPolicy Bypass -File "path/to/get-fit-data.ps1" -Command get-activity -Days 7
 
-# Get heart rate data only
-node cli.js get-heart-rate --days 7
+## Commands Overview
 
-# Check authentication status
-node cli.js status
+- get-activity
+  - days: number of days to look back (default: 1)
 
-# Log out (clear tokens)
-node cli.js logout
-```
+- summary
+  - days: number of days to summarize (default: 7)
 
-## NPM Scripts
+- add-workout
+  - description: free-form text describing the workout (e.g., "90 min BJJ, intense")
 
-```bash
-npm run auth           # Authenticate
-npm run sleep          # Fetch last 7 days of sleep
-npm run activity       # Fetch last 7 days of activity
-npm run summary        # Fetch complete summary
-```
+## Architecture (High Level)
 
-## Architecture
+- Node.js CLI entrypoint: google-fit-api/cli.js
+- Supporting modules:
+  - config/activity-types.js (activity mappings)
+  - api/workout-parser.js (parsing natural language into workouts)
+  - api/write-session.js (Google Fit write API)
+- Wrapper for subagents: get-fit-data.ps1 (PowerShell wrapper)
+- OAuth and token management handled locally with standard Google API client libraries
 
-```
-google-fit-api/
-├── cli.js                  # Main CLI entry point
-├── auth/
-│   └── oauth.js            # OAuth 2.0 handler
-├── storage/
-│   └── token-store.js      # Secure token storage
-├── config/
-│   └── scopes.js           # Google API scopes
-├── api/
-│   ├── google-fit.js       # Google Fit API client
-│   └── mock-data.js        # Mock data generator
-├── package.json
-├── .env                    # Your credentials (git-ignored)
-└── SETUP.md                # Detailed setup guide
-```
+## OAuth Setup
 
-## Current Status
+1) Run the CLI to initiate authentication:
+   - node cli.js auth
+2) Follow the browser-based OAuth flow to grant access to Google Fit.
+3) Tokens are stored locally (do not commit).
 
-**⚠️ MOCK DATA MODE**
+## Configuration and Customization
 
-This integration currently uses **mock data** to test the structure. No real API calls are made.
+- Extend activity mappings in config/activity-types.js
+- Extend workout parsing logic in api/workout-parser.js
+- Update scopes in config/scopes.js when you add new API capabilities
 
-To switch to real Google Fit data:
-1. Get approval from Chris
-2. Open `api/google-fit.js`
-3. Change `USE_MOCK_DATA = true` to `false`
-4. Test with small date ranges
+## Testing
 
-## Data Fetched
+- Unit tests: add tests around parsing results and API call paths
+- Manual smoke tests for get-activity, summary, and add-workout against a Google Fit project with data
 
-### Sleep
-- Total duration
-- Sleep stages (REM, light, deep)
-- Start/end times
+## Contributing
 
-### Activity
-- Steps
-- Distance (km)
-- Calories burned
-- Active minutes
+- Create a feature branch
+- Implement, add tests, and run npm test
+- Open a PR with a clear description of changes and how to test
 
-### Heart Rate
-- Average BPM
-- Heart rate variability (HRV)
-- Stress estimate (derived from HR data)
+## CI / Deployment
 
-## Token Storage
-
-Tokens are stored securely in `~/.google-fit/tokens.json`:
-- **Windows**: `C:\Users\[username]\.google-fit\tokens.json`
-- **Mac/Linux**: `~/.google-fit/tokens.json` (with 600 permissions)
-
-Tokens are:
-- Automatically refreshed when expired
-- Masked in all log output
-- Never committed to version control
-
-## Cron Integration
-
-Run daily health summary at 8 AM:
-
-```bash
-0 8 * * * cd /path/to/google-fit-api && node cli.js summary --days 1 >> ~/google-fit.log 2>&1
-```
-
-## Security
-
-✅ **What's secure:**
-- Read-only API scopes
-- Local token storage with strict permissions
-- Client secrets in `.env` (git-ignored)
-- Token masking in logs
-
-⚠️ **Protect these files:**
-- `.env` (contains client secret)
-- `~/.google-fit/tokens.json` (contains access tokens)
-
-## Troubleshooting
-
-**"Not authenticated"**
-- Run `node cli.js auth`
-
-**"Token expired"**
-- Tokens auto-refresh. If refresh fails, re-run `node cli.js auth`
-
-**"redirect_uri_mismatch"**
-- Check Google Cloud Console → Credentials
-- Ensure `http://localhost:3000/oauth2callback` is in Authorized Redirect URIs
-
-**"This app hasn't been verified"**
-- Normal for apps in Testing mode
-- Click "Advanced" → "Go to [App Name] (unsafe)"
-
-See [SETUP.md](./SETUP.md) for detailed troubleshooting.
+- Optional: GitHub Actions workflow for npm install, lint, test
+- Do not store secrets in the repository; use repository or organization secrets for CI
 
 ## License
 
-MIT
+- Include a suitable open-source license (e.g., MIT)
 
-## Author
+## Roadmap (Optional)
 
-Chris Cocklin
+- Move toward a Go-based gogcli integration (as described in the project notes)
+- Add unit tests for the workout parser and activity calculations
+- Implement additional Fitness API endpoints (e.g., sleep, heart rate)
 
 ---
 
-**⚠️ Remember**: Currently using MOCK DATA. Ask Chris before enabling real API calls.
+If you’d like, I can tailor this README to match your exact repo structure (e.g., add exact file paths, npm/scripts, or a detailed getting-started guide). I can also generate a minimal LICENSE file and a starter package.json if you want.
