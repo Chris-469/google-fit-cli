@@ -1,0 +1,22 @@
+{
+  "name": "google-fit-cli",
+  "version": "1.0.0",
+  "description": "Standalone CLI for fetching Google Fit health data (sleep, activity, heart rate)",
+  "main": "cli.js",
+  "type": "module",
+  "scripts": {
+    "auth": "node cli.js auth",
+    "sleep": "node cli.js get-sleep --days 7",
+    "activity": "node cli.js get-activity --days 7",
+    "summary": "node cli.js summary"
+  },
+  "keywords": ["google-fit", "health", "cli", "oauth"],
+  "author": "Chris Cocklin",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "googleapis": "^126.0.0",
+    "dotenv": "^16.3.1",
+    "chalk": "^5.3.0"
+  }
+}
